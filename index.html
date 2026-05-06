@@ -100,18 +100,22 @@ a{
 
 <label>Pilih Ukuran</label>
 <select id="ukuran">
-    <option value="0.25">¼ Kg (Rp 15.000)</option>
-    <option value="1">1 Kg (Rp 60.000)</option>
-    <option value="2">2 Kg (Rp 120.000)</option>
-    <option value="3">3 Kg (Rp 180.000)</option>
-    <option value="4">4 Kg (Rp 240.000)</option>
-    <option value="5">5 Kg (Rp 300.000)</option>
+    <option value="15000">¼ Kg (Rp 15.000)</option>
+    <option value="27500">500 gram (Rp 27.500)</option>
+    <option value="55000">1 Kg (Rp 55.000)</option>
+    <option value="110000">2 Kg (Rp 110.000)</option>
+    <option value="190000">1 Bal / 5 Kg (Rp 190.000)</option>
 </select>
 
 <label>Jumlah</label>
 <input type="number" id="jumlah" value="1" min="1">
 
 <button onclick="tambah()">Tambah ke Keranjang</button>
+
+<div id="output"></div>
+
+<!-- PEMBAYARAN MUNCUL SETELAH ADA PESANAN -->
+<div id="pembayaranSection" style="display:none;">
 
 <hr>
 
@@ -120,44 +124,33 @@ a{
 <input type="text" id="alamat" placeholder="Alamat">
 <input type="text" id="hp" placeholder="No HP">
 
-<label>Metode Pembayaran</label>
-<select id="pembayaran" onchange="toggleBukti()">
-    <option value="cash">Cash</option>
-    <option value="transfer">Transfer</option>
-</select>
+<h3>Pembayaran Transfer</h3>
+<p>
+<b>Bank BSI</b><br>
+No Rekening: 7194661414<br>
+Atas Nama: MASDIMAR S AG
+</p>
 
-<!-- REKENING -->
-<div id="rekeningDiv" style="display:none;">
-    <h3>Pembayaran Transfer</h3>
-    <p>
-    <b>Bank BSI</b><br>
-    No Rekening: 7194661414<br>
-    Atas Nama: Masdimar
-    </p>
-</div>
-
-<!-- BUKTI -->
-<div id="buktiDiv" style="display:none;">
-    <h3>Upload Bukti Pembayaran</h3>
-    <input type="file" id="bukti">
-    <p style="color:red;font-size:12px;">*Wajib upload bukti jika memilih transfer</p>
-</div>
+<h3>Upload Bukti Pembayaran</h3>
+<input type="file" id="bukti">
+<p style="color:red;font-size:12px;">*Wajib upload bukti pembayaran</p>
 
 <button onclick="checkout()">Konfirmasi Pesanan</button>
 
-<div id="output"></div>
+</div>
 
+<!-- INFO -->
 <div class="info">
 <h3>Kontak & Lokasi</h3>
 
-🗺️ <a href="https://maps.app.goo.gl/Y3nemCefuLm24anG9?g_st=aw" target="_blank">
+🗺️ <a href="https://maps.app.goo.gl/qRfzdQFtrZijAmYQ6" target="_blank">
 Lihat di Google Maps
 </a><br><br>
 
-📞 081363009930 (Admin Utama)<br>
+📞 083185844076 (Admin Utama)<br>
 📞 081277750447 (Teteh Adek)<br><br>
 
-<i>Catatan: Pemesanan otomatis akan masuk ke WhatsApp Admin Utama (081363009930). 
+<i>Catatan: Pemesanan otomatis akan masuk ke WhatsApp Admin Utama (083185844076). 
 Untuk request khusus atau pertanyaan lainnya, silakan hubungi 081277750447.</i>
 </div>
 
@@ -168,36 +161,34 @@ Untuk request khusus atau pertanyaan lainnya, silakan hubungi 081277750447.</i>
 let keranjang=[];
 let total=0;
 
-function toggleBukti(){
-    let metode=document.getElementById("pembayaran").value;
-
-    document.getElementById("buktiDiv").style.display =
-        metode==="transfer" ? "block" : "none";
-
-    document.getElementById("rekeningDiv").style.display =
-        metode==="transfer" ? "block" : "none";
-}
-
 function tambah(){
     let produk=document.getElementById("produk").value;
-    let ukuran=parseFloat(document.getElementById("ukuran").value);
+    let harga=parseInt(document.getElementById("ukuran").value);
     let jumlah=parseInt(document.getElementById("jumlah").value);
 
-    let namaProduk="";
-    let hargaPerKg=60000;
+    let namaProduk = produk==="kue_bawang" ? "Kue Bawang Gunting" : "Kacang Goreng";
 
-    if(produk==="kue_bawang"){
-        namaProduk="Kue Bawang Gunting";
-    }else{
-        namaProduk="Kacang Goreng";
-    }
+    let subtotal = harga * jumlah;
 
-    let subtotal=hargaPerKg * ukuran * jumlah;
-
-    keranjang.push({namaProduk,ukuran,jumlah,subtotal});
+    keranjang.push({namaProduk,harga,jumlah,subtotal});
     total+=subtotal;
 
     alert("Produk masuk ke keranjang!");
+
+    // tampilkan total
+    document.getElementById("output").innerHTML =
+        `<b>Total sementara: Rp ${total.toLocaleString()}</b>`;
+
+    // tampilkan pembayaran
+    document.getElementById("pembayaranSection").style.display = "block";
+}
+
+function getLabel(harga){
+    if(harga==15000) return "¼ Kg";
+    if(harga==27500) return "500 gram";
+    if(harga==55000) return "1 Kg";
+    if(harga==110000) return "2 Kg";
+    return "1 Bal (5 Kg)";
 }
 
 function checkout(){
@@ -209,40 +200,34 @@ function checkout(){
     let nama=document.getElementById("nama").value;
     let alamat=document.getElementById("alamat").value;
     let hp=document.getElementById("hp").value;
-    let metode=document.getElementById("pembayaran").value;
+    let bukti=document.getElementById("bukti").files[0];
 
-    let bukti = document.getElementById("bukti").files[0];
-
-    if(metode === "transfer" && !bukti){
+    if(!bukti){
         alert("Silakan upload bukti pembayaran terlebih dahulu!");
         return;
     }
 
-    let output=document.getElementById("output");
-
     let isi=`<h3>Pesanan Berhasil</h3>`;
-    isi+=`Nama: ${nama}<br>Alamat: ${alamat}<br>HP: ${hp}<br>Pembayaran: ${metode}<br><hr>`;
+    isi+=`Nama: ${nama}<br>Alamat: ${alamat}<br>HP: ${hp}<br>Pembayaran: Transfer<br><hr>`;
 
     keranjang.forEach(item=>{
-        let labelUkuran = item.ukuran == 0.25 ? "¼ Kg" : item.ukuran + " Kg";
-        isi+=`${item.namaProduk} ${labelUkuran} x ${item.jumlah} = Rp ${item.subtotal.toLocaleString()}<br>`;
+        isi+=`${item.namaProduk} ${getLabel(item.harga)} x ${item.jumlah} = Rp ${item.subtotal.toLocaleString()}<br>`;
     });
 
     isi+=`<hr><b>Total: Rp ${total.toLocaleString()}</b>`;
-    output.innerHTML=isi;
+    document.getElementById("output").innerHTML=isi;
 
     let pesan=`Pesanan Kue Bawang Gunting Berkah Ilahi%0A`;
     pesan+=`Nama: ${nama}%0AAlamat: ${alamat}%0AHP: ${hp}%0A`;
-    pesan+=`Pembayaran: ${metode}%0A%0A`;
+    pesan+=`Pembayaran: Transfer%0A%0A`;
 
     keranjang.forEach(item=>{
-        let labelUkuran = item.ukuran == 0.25 ? "¼ Kg" : item.ukuran + " Kg";
-        pesan+=`${item.namaProduk} ${labelUkuran} x ${item.jumlah}%0A`;
+        pesan+=`${item.namaProduk} ${getLabel(item.harga)} x ${item.jumlah}%0A`;
     });
 
     pesan+=`%0ATotal: Rp ${total}`;
 
-    window.open(`https://wa.me/6281363009930?text=${pesan}`);
+    window.open(`https://wa.me/6283185844076?text=${pesan}`);
 }
 </script>
 
